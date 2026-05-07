@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能问答RAG系统 - 高保真原型</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/antd/5.12.8/reset.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        
+        :root {
+            --primary: #1677ff;
+            --primary-hover: #4096ff;
+            --success: #52c41a;
+            --warning: #faad14;
+            --error: #ff4d4f;
+            --bg-layout: #f5f5f5;
+            --bg-container: #ffffff;
+            --text-primary: rgba(0, 0, 0, 0.88);
+            --text-secondary: rgba(0, 0, 0, 0.65);
+            --text-tertiary: rgba(0, 0, 0, 0.45);
+            --border-color: #d9d9d9;
+        }
+        
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            padding: 48px;
+            width: 400px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .login-title {
+            font-size: 28px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+        
+        .login-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+        }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+        
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sider {
+            width: 240px;
+            background: #001529;
+            color: white;
+            padding-top: 20px;
+        }
+        
+        .sider-logo {
+            padding: 16px 24px;
+            font-size: 18px;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 8px;
+        }
+        
+        .menu-item {
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .menu-item.active {
+            background: var(--primary);
+        }
+        
+        .menu-icon {
+            width: 20px;
+            text-align: center;
+        }
+        
+        .main-content {
+            flex: 1;
+            background: var(--bg-layout);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            height: 64px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .breadcrumb {
+            color: var(--text-secondary);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        
+        .page-header {
+            margin-bottom: 24px;
+        }
+        
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+        
+        .page-desc {
+            color: var(--text-secondary);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .stat-change {
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        
+        .stat-change.up {
+            color: var(--success);
+        }
+        
+        .stat-change.down {
+            color: var(--error);
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th {
+            background: #fafafa;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 500;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        .table tr:hover td {
+            background: #fafafa;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .tag-success {
+            background: #f6ffed;
+            color: var(--success);
+            border: 1px solid #b7eb8f;
+        }
+        
+        .tag-warning {
+            background: #fffbe6;
+            color: var(--warning);
+            border: 1px solid #ffe58f;
+        }
+        
+        .tag-error {
+            background: #fff2f0;
+            color: var(--error);
+            border: 1px solid #ffccc7;
+        }
+        
+        .tag-processing {
+            background: #e6f4ff;
+            color: var(--primary);
+            border: 1px solid #91caff;
+        }
+        
+        .btn {
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-primary);
+        }
+        
+        .btn:hover {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+        
+        .btn-primary-filled {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .btn-primary-filled:hover {
+            background: var(--primary-hover);
+            color: white;
+        }
+        
+        .chat-container {
+            display: flex;
+            height: calc(100vh - 180px);
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .chat-sidebar {
+            width: 280px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-list-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .chat-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        
+        .chat-item:hover {
+            background: #fafafa;
+        }
+        
+        .chat-item.active {
+            background: #e6f4ff;
+        }
+        
+        .chat-item-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .chat-item-time {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+        
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 24px;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .message-user .message-avatar {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .message-assistant .message-avatar {
+            background: #f0f0f0;
+        }
+        
+        .message-content {
+            background: #f5f5f5;
+            padding: 12px 16px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        
+        .message-user .message-content {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .message-reference {
+            margin-top: 12px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .chat-input {
+            padding: 16px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .chat-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 48px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: #e6f4ff;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: var(--text-tertiary);
+            margin-bottom: 16px;
+        }
+        
+        .upload-text {
+            color: var(--text-secondary);
+        }
+        
+        .upload-hint {
+            color: var(--text-tertiary);
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        
+        .chart-container {
+            height: 300px;
+            width: 100%;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+        
+        .role-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        
+        .role-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .role-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .permission-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .permission-tag {
+            padding: 4px 12px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f5f5f5;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+        }
+        
+        .log-time {
+            color: var(--text-tertiary);
+            margin-right: 12px;
+        }
+        
+        .log-level {
+            margin-right: 12px;
+            font-weight: 500;
+        }
+        
+        .log-level.info { color: var(--primary); }
+        .log-level.warn { color: var(--warning); }
+        .log-level.error { color: var(--error); }
+        
+        .feedback-card {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .feedback-score {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .feedback-icon {
+            font-size: 24px;
+        }
+        
+        .feedback-count {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .feedback-content {
+            flex: 1;
+        }
+        
+        .feedback-question {
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .feedback-answer {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .prompt-editor {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 16px;
+            background: #fafafa;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            min-height: 200px;
+            width: 100%;
+            resize: vertical;
+        }
+        
+        .variable-highlight {
+            background: #fff7e6;
+            color: #d46b08;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            color: var(--primary);
+        }
+        
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        
+        .search-box {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            width: 100%;
+            font-size: 14px;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .toolbar-left {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        // 模拟数据
+        const mockData = {
+            stats: {
+                totalDocs: 1256,
+                totalChunks: 45892,
+                todayQueries: 1893,
+                avgResponseTime: 2.3
+            },
+            documents: [
+                { id: 1, name: '产品使用手册.pdf', type: 'PDF', size: '2.4MB', status: 'completed', chunks: 156, updateTime: '2026-05-05 10:30' },
+                { id: 2, name: '技术架构设计.docx', type: 'Word', size: '1.8MB', status: 'completed', chunks: 98, updateTime: '2026-05-05 09:15' },
+                { id: 3, name: 'API接口文档.md', type: 'Markdown', size: '520KB', status: 'processing', chunks: 0, updateTime: '2026-05-05 11:00' },
+                { id: 4, name: '数据库设计规范.xlsx', type: 'Excel', size: '380KB', status: 'failed', chunks: 0, updateTime: '2026-05-04 16:45' },
+            ],
+            conversations: [
+                { id: 1, title: '如何配置向量数据库？', time: '2026-05-05 10:30', messages: 8 },
+                { id: 2, title: 'RAG系统的工作原理', time: '2026-05-05 09:15', messages: 12 },
+                { id: 3, title: '文档解析失败怎么办？', time: '2026-05-04 16:45', messages: 5 },
+            ],
+            prompts: [
+                { id: 1, name: '默认问答模板', description: '通用知识问答', variables: ['context', 'history', 'query'], updateTime: '2026-05-05' },
+                { id: 2, name: '技术文档模板', description: '技术问题解答', variables: ['context', 'query', 'tech_stack'], updateTime: '2026-05-04' },
+                { id: 3, name: '客服对话模板', description: '客户服务场景', variables: ['context', 'history', 'query', 'tone'], updateTime: '2026-05-03' },
+            ],
+            feedbacks: [
+                { id: 1, question: '如何部署RAG系统？', answer: '使用Docker Compose一键部署...', score: 'up', time: '2026-05-05 10:30' },
+                { id: 2, question: '向量数据库选型建议', answer: '推荐使用PostgreSQL + pgvector...', score: 'up', time: '2026-05-05 09:15' },
+                { id: 3, question: '文档解析速度太慢', answer: '可以尝试调整分块大小...', score: 'down', time: '2026-05-04 16:45' },
+            ],
+            roles: [
+                { id: 1, name: '超级管理员', description: '系统最高权限', permissions: ['全部权限'], users: 2 },
+                { id: 2, name: '知识库管理员', description: '管理知识库和文档', permissions: ['文档管理', '知识库管理', '查看统计'], users: 5 },
+                { id: 3, name: '普通用户', description: '使用问答功能', permissions: ['问答对话', '查看文档', '提交反馈'], users: 156 },
+            ],
+            users: [
+                { id: 1, name: '张三', email: 'zhangsan@example.com', role: '超级管理员', status: 'active', lastLogin: '2026-05-05 10:00' },
+                { id: 2, name: '李四', email: 'lisi@example.com', role: '知识库管理员', status: 'active', lastLogin: '2026-05-05 09:30' },
+                { id: 3, name: '王五', email: 'wangwu@example.com', role: '普通用户', status: 'active', lastLogin: '2026-05-04 15:00' },
+                { id: 4, name: '赵六', email: 'zhaoliu@example.com', role: '普通用户', status: 'disabled', lastLogin: '2026-04-20 08:00' },
+            ],
+            permissions: [
+                { id: 1, name: '文档管理', module: '知识库', description: '上传、编辑、删除文档' },
+                { id: 2, name: '知识库管理', module: '知识库', description: '创建、配置知识库' },
+                { id: 3, name: '问答对话', module: 'RAG', description: '发起智能问答' },
+                { id: 4, name: 'Prompt管理', module: 'RAG', description: '管理提示词模板' },
+                { id: 5, name: '用户管理', module: '系统', description: '管理用户账号' },
+                { id: 6, name: '角色管理', module: '系统', description: '管理角色权限' },
+                { id: 7, name: '系统配置', module: '系统', description: '修改系统参数' },
+                { id: 8, name: '查看统计', module: '数据', description: '查看数据统计' },
+                { id: 9, name: '日志查看', module: '数据', description: '查看系统日志' },
+                { id: 10, name: '提交反馈', module: 'RAG', description: '提交问答反馈' },
+            ],
+            logs: [
+                { time: '2026-05-05 11:00:23', level: 'info', message: '文档上传成功: 产品使用手册.pdf' },
+                { time: '2026-05-05 10:58:15', level: 'info', message: '向量化完成: 文档ID=1234, 耗时=2.3s' },
+                { time: '2026-05-05 10:55:02', level: 'warn', message: '检索超时: query="数据库优化", 耗时=5.1s' },
+                { time: '2026-05-05 10:52:18', level: 'error', message: '文档解析失败: 文件格式不支持' },
+                { time: '2026-05-05 10:48:30', level: 'info', message: '用户登录: admin@example.com' },
+            ]
+        };
+        
+        // 登录页组件
+        function LoginPage({ onLogin }) {
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            
+            const handleLogin = () => {
+                if (username && password) {
+                    onLogin();
+                }
+            };
+            
+            return (
+                <div className="login-page">
+                    <div className="login-card">
+                        <div className="login-title">AI智能问答RAG系统</div>
+                        <div className="login-subtitle">企业级知识库问答平台</div>
+                        <div className="form-group">
+                            <label className="form-label">用户名</label>
+                            <input 
+                                className="form-input" 
+                                type="text" 
+                                placeholder="请输入用户名"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label">密码</label>
+                            <input 
+                                className="form-input" 
+                                type="password" 
+                                placeholder="请输入密码"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
+                        </div>
+                        <button className="btn-primary" onClick={handleLogin}>登 录</button>
+                    </div>
+                </div>
+            );
+        }
+        
+        // 首页仪表盘组件
+        function DashboardPage() {
+            const chartRef = useRef(null);
+            
+            useEffect(() => {
+                if (chartRef.current) {
+                    const chart = echarts.init(chartRef.current);
+                    const option = {
+                        tooltip: { trigger: 'axis' },
+                        legend: { data: ['对话量', 'Token消耗'] },
+                        xAxis: { type: 'category', data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] },
+                        yAxis: [
+                            { type: 'value', name: '对话量' },
+                            { type: 'value', name: 'Token消耗', position: 'right' }
+                        ],
+                        series: [
+                            { name: '对话量', type: 'line', smooth: true, data: [120, 132, 101, 134, 90, 230, 210] },
+                            { name: 'Token消耗', type: 'line', smooth: true, yAxisIndex: 1, data: [220, 182, 191, 234, 290, 330, 310] }
+                        ]
+                    };
+                    chart.setOption(option);
+                    return () => chart.dispose();
+                }
+            }, []);
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">仪表盘</div>
+                        <div className="page-desc">系统运行概览</div>
+                    </div>
+                    
+                    <div className="stat-grid">
+                        <div className="stat-card">
+                            <div className="stat-label">文档总数</div>
+                            <div className="stat-value">{mockData.stats.totalDocs.toLocaleString()}</div>
+                            <div className="stat-change up">↑ 12% 较上周</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-label">知识块数</div>
+                            <div className="stat-value">{mockData.stats.totalChunks.toLocaleString()}</div>
+                            <div className="stat-change up">↑ 8% 较上周</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-label">今日对话</div>
+                            <div className="stat-value">{mockData.stats.todayQueries.toLocaleString()}</div>
+                            <div className="stat-change down">↓ 3% 较昨日</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-label">平均响应时间</div>
+                            <div className="stat-value">{mockData.stats.avgResponseTime}s</div>
+                            <div className="stat-change up">↑ 15% 较上周</div>
+                        </div>
+                    </div>
+                    
+                    <div className="card">
+                        <div className="card-title">对话趋势</div>
+                        <div ref={chartRef} className="chart-container"></div>
+                    </div>
+                </div>
+            );
+        }
+        
+        // 知识库管理组件
+        function KnowledgeBasePage() {
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">知识库管理</div>
+                        <div className="page-desc">管理文档上传、解析和分块</div>
+                    </div>
+                    
+                    <div className="card">
+                        <div className="toolbar">
+                            <div className="toolbar-left">
+                                <input className="search-box" placeholder="搜索文档..." style={{width: 300}} />
+                                <select className="form-input" style={{width: 120}}>
+                                    <option>全部状态</option>
+                                    <option>已完成</option>
+                                    <option>处理中</option>
+                                    <option>失败</option>
+                                </select>
+                            </div>
+                            <button className="btn btn-primary-filled">上传文档</button>
+                        </div>
+                        
+                        <div className="upload-area">
+                            <div className="upload-icon">📄</div>
+                            <div className="upload-text">点击或拖拽文件到此处上传</div>
+                            <div className="upload-hint">支持 PDF、Word、Excel、PPT、图片格式</div>
+                        </div>
+                        
+                        <table className="table" style={{marginTop: 24}}>
+                            <thead>
+                                <tr>
+                                    <th>文档名称</th>
+                                    <th>类型</th>
+                                    <th>大小</th>
+                                    <th>状态</th>
+                                    <th>分块数</th>
+                                    <th>更新时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {mockData.documents.map(doc => (
+                                    <tr key={doc.id}>
+                                        <td>{doc.name}</td>
+                                        <td>{doc.type}</td>
+                                        <td>{doc.size}</td>
+                                        <td>
+                                            <span className={`tag tag-${doc.status === 'completed' ? 'success' : doc.status === 'processing' ? 'processing' : 'error'}`}>
+                                                {doc.status === 'completed' ? '已完成' : doc.status === 'processing' ? '处理中' : '失败'}
+                                            </span>
+                                        </td>
+                                        <td>{doc.chunks}</td>
+                                        <td>{doc.updateTime}</td>
+                                        <td>
+                                            <button className="btn btn-sm">查看</button>
+                                            <button className="btn btn-sm" style={{marginLeft: 8}}>删除</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        }
+        
+        // RAG问答对话组件
+        function ChatPage() {
+            const [messages, setMessages] = useState([
+                { role: 'user', content: '什么是RAG系统？' },
+                { role: 'assistant', content: 'RAG（Retrieval-Augmented Generation，检索增强生成）是一种结合了信息检索和文本生成的AI技术。它通过从知识库中检索相关文档，然后将这些文档作为上下文提供给大语言模型，从而生成更准确、更有依据的答案。\n\nRAG系统的核心优势：\n1. 减少幻觉：基于真实文档生成答案\n2. 知识可更新：只需更新知识库即可\n3. 可追溯：答案可以引用原始文档', references: [{ doc: 'AI技术白皮书', chunk: '第3.2节' }] },
+            ]);
+            const [input, setInput] = useState('');
+            
+            const handleSend = () => {
+                if (input.trim()) {
+                    setMessages([...messages, { role: 'user', content: input }]);
+                    setInput('');
+                    // 模拟回复
+                    setTimeout(() => {
+                        setMessages(prev => [...prev, { 
+                            role: 'assistant', 
+                            content: '这是一个模拟回复。在实际系统中，这里会调用RAG引擎生成答案。'
+                        }]);
+                    }, 1000);
+                }
+            };
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">RAG问答</div>
+                        <div className="page-desc">基于知识库的智能问答</div>
+                    </div>
+                    
+                    <div className="chat-container">
+                        <div className="chat-sidebar">
+                            <div className="chat-list-header">
+                                <button className="btn btn-primary-filled" style={{width: '100%'}}>新建对话</button>
+                            </div>
+                            <div className="chat-list">
+                                {mockData.conversations.map(conv => (
+                                    <div key={conv.id} className={`chat-item ${conv.id === 1 ? 'active' : ''}`}>
+                                        <div className="chat-item-title">{conv.title}</div>
+                                        <div className="chat-item-time">{conv.time} · {conv.messages}条消息</div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        
+                        <div className="chat-main">
+                            <div className="chat-messages">
+                                {messages.map((msg, idx) => (
+                                    <div key={idx} className={`message message-${msg.role}`}>
+                                        <div className="message-avatar">
+                                            {msg.role === 'user' ? 'U' : 'AI'}
+                                        </div>
+                                        <div>
+                                            <div className="message-content">
+                                                {msg.content}
+                                            </div>
+                                            {msg.references && (
+                                                <div className="message-reference">
+                                                    📚 引用：{msg.references.map(r => `${r.doc} ${r.chunk}`).join(', ')}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            <div className="chat-input">
+                                <input 
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                                    placeholder="输入您的问题..."
+                                />
+                                <button className="btn btn-primary-filled" onClick={handleSend}>发送</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        
+        // Prompt管理组件
+        function PromptPage() {
+            const [selectedPrompt, setSelectedPrompt] = useState(mockData.prompts[0]);
+            const [testResult, setTestResult] = useState('');
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">Prompt管理</div>
+                        <div className="page-desc">管理问答模板和变量配置</div>
+                    </div>
+                    
+                    <div style={{display: 'grid', gridTemplateColumns: '300px 1fr', gap: 24}}>
+                        <div className="card">
+                            <div className="toolbar">
+                                <input className="search-box" placeholder="搜索模板..." />
+                                <button className="btn btn-primary-filled btn-sm" style={{marginLeft: 8}}>新建</button>
+                            </div>
+                            
+                            {mockData.prompts.map(prompt => (
+                                <div 
+                                    key={prompt.id} 
+                                    className={`chat-item ${selectedPrompt.id === prompt.id ? 'active' : ''}`}
+                                    onClick={() => setSelectedPrompt(prompt)}
+                                >
+                                    <div className="chat-item-title">{prompt.name}</div>
+                                    <div className="chat-item-time">{prompt.description}</div>
+                                </div>
+                            ))}
+                        </div>
+                        
+                        <div className="card">
+                            <div className="card-title">模板编辑</div>
+                            <div className="form-group">
+                                <label className="form-label">模板名称</label>
+                                <input className="form-input" value={selectedPrompt.name} />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">模板内容</label>
+                                <textarea 
+                                    className="prompt-editor"
+                                    defaultValue={`你是一个专业的AI助手。请基于以下上下文回答用户的问题。
+
+上下文信息：
+{{context}}
+
+历史对话：
+{{history}}
+
+用户问题：{{query}}
+
+请提供准确、详细的回答，并引用相关文档。`}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">变量列表</label>
+                                <div style={{display: 'flex', gap: 8}}>
+                                    {selectedPrompt.variables.map(v => (
+                                        <span key={v} className="variable-highlight">{`{{${v}}}`}</span>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="form-actions">
+                                <button className="btn">重置</button>
+                                <button className="btn btn-primary-filled">保存</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        
+        // 用户反馈组件
+        function FeedbackPage() {
+            const chartRef = useRef(null);
+            
+            useEffect(() => {
+                if (chartRef.current) {
+                    const chart = echarts.init(chartRef.current);
+                    const option = {
+                        tooltip: { trigger: 'item' },
+                        legend: { orient: 'vertical', left: 'left' },
+                        series: [{
+                            name: '用户反馈',
+                            type: 'pie',
+                            radius: '50%',
+                            data: [
+                                { value: 735, name: '满意', itemStyle: { color: '#52c41a' } },
+                                { value: 120, name: '不满意', itemStyle: { color: '#ff4d4f' } },
+                            ],
+                            emphasis: {
+                                itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' }
+                            }
+                        }]
+                    };
+                    chart.setOption(option);
+                    return () => chart.dispose();
+                }
+            }, []);
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">用户反馈</div>
+                        <div className="page-desc">查看用户满意度和问题反馈</div>
+                    </div>
+                    
+                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24}}>
+                        <div className="card">
+                            <div className="card-title">满意度分布</div>
+                            <div ref={chartRef} style={{height: 300}}></div>
+                        </div>
+                        <div className="card">
+                            <div className="card-title">反馈统计</div>
+                            <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16}}>
+                                <div className="stat-card">
+                                    <div className="stat-label">总反馈数</div>
+                                    <div className="stat-value">855</div>
+                                </div>
+                                <div className="stat-card">
+                                    <div className="stat-label">满意率</div>
+                                    <div className="stat-value" style={{color: '#52c41a'}}>86%</div>
+                                </div>
+                                <div className="stat-card">
+                                    <div className="stat-label">今日反馈</div>
+                                    <div className="stat-value">45</div>
+                                </div>
+                                <div className="stat-card">
+                                    <div className="stat-label">待处理</div>
+                                    <div className="stat-value" style={{color: '#ff4d4f'}}>12</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="card">
+                        <div className="card-title">最近反馈</div>
+                        {mockData.feedbacks.map(fb => (
+                            <div key={fb.id} className="feedback-card">
+                                <div className="feedback-score">
+                                    <div className="feedback-icon">{fb.score === 'up' ? '👍' : '👎'}</div>
+                                </div>
+                                <div className="feedback-content">
+                                    <div className="feedback-question">{fb.question}</div>
+                                    <div className="feedback-answer">{fb.answer}</div>
+                                    <div style={{fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8}}>{fb.time}</div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+        
+        // RBAC权限管理组件
+        function RBACPage() {
+            const [activeTab, setActiveTab] = useState('roles');
+            
+            const tabs = [
+                { key: 'roles', label: '角色管理' },
+                { key: 'users', label: '用户管理' },
+                { key: 'permissions', label: '权限配置' },
+            ];
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">权限管理</div>
+                        <div className="page-desc">管理用户角色和权限配置</div>
+                    </div>
+                    
+                    <div className="tabs">
+                        {tabs.map(t => (
+                            <div
+                                key={t.key}
+                                className={`tab ${activeTab === t.key ? 'active' : ''}`}
+                                onClick={() => setActiveTab(t.key)}
+                            >{t.label}</div>
+                        ))}
+                    </div>
+                    
+                    {activeTab === 'roles' && (
+                        <div className="card">
+                            <div className="toolbar">
+                                <div className="card-title" style={{margin: 0}}>角色列表</div>
+                                <button className="btn btn-primary-filled">新建角色</button>
+                            </div>
+                            
+                            {mockData.roles.map(role => (
+                                <div key={role.id} className="role-card">
+                                    <div className="role-header">
+                                        <div>
+                                            <div className="role-name">{role.name}</div>
+                                            <div style={{color: 'var(--text-secondary)', fontSize: 14}}>{role.description}</div>
+                                        </div>
+                                        <div style={{display: 'flex', gap: 8, alignItems: 'center'}}>
+                                            <span style={{color: 'var(--text-secondary)'}}>{role.users} 用户</span>
+                                            <button className="btn btn-sm">编辑</button>
+                                        </div>
+                                    </div>
+                                    <div className="permission-list">
+                                        {role.permissions.map(perm => (
+                                            <span key={perm} className="permission-tag">{perm}</span>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    
+                    {activeTab === 'users' && (
+                        <div className="card">
+                            <div className="toolbar">
+                                <div className="card-title" style={{margin: 0}}>用户列表</div>
+                                <button className="btn btn-primary-filled">添加用户</button>
+                            </div>
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>用户名</th>
+                                        <th>邮箱</th>
+                                        <th>角色</th>
+                                        <th>状态</th>
+                                        <th>最后登录</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {mockData.users.map(user => (
+                                        <tr key={user.id}>
+                                            <td>{user.name}</td>
+                                            <td>{user.email}</td>
+                                            <td>{user.role}</td>
+                                            <td>
+                                                <span className={`status-tag ${user.status === 'active' ? 'status-completed' : 'status-failed'}`}>
+                                                    {user.status === 'active' ? '正常' : '禁用'}
+                                                </span>
+                                            </td>
+                                            <td>{user.lastLogin}</td>
+                                            <td>
+                                                <div style={{display: 'flex', gap: 8}}>
+                                                    <button className="btn btn-sm">编辑</button>
+                                                    <button className="btn btn-sm" style={{color: 'var(--error)'}}>
+                                                        {user.status === 'active' ? '禁用' : '启用'}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                    
+                    {activeTab === 'permissions' && (
+                        <div className="card">
+                            <div className="toolbar">
+                                <div className="card-title" style={{margin: 0}}>权限列表</div>
+                                <button className="btn btn-primary-filled">新增权限</button>
+                            </div>
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>权限名称</th>
+                                        <th>所属模块</th>
+                                        <th>描述</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {mockData.permissions.map(perm => (
+                                        <tr key={perm.id}>
+                                            <td style={{fontWeight: 500}}>{perm.name}</td>
+                                            <td><span className="status-tag" style={{background: '#e6f4ff', color: '#1677ff'}}>{perm.module}</span></td>
+                                            <td>{perm.description}</td>
+                                            <td>
+                                                <div style={{display: 'flex', gap: 8}}>
+                                                    <button className="btn btn-sm">编辑</button>
+                                                    <button className="btn btn-sm" style={{color: 'var(--error)'}}>删除</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        
+        // 系统配置组件
+        function ConfigPage() {
+            const [activeTab, setActiveTab] = useState('model');
+            
+            const tabs = [
+                { key: 'model', label: '模型配置' },
+                { key: 'retrieval', label: '检索配置' },
+                { key: 'agent', label: 'Agent配置' },
+            ];
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">系统配置</div>
+                        <div className="page-desc">配置模型、检索和Agent参数</div>
+                    </div>
+                    
+                    <div className="tabs">
+                        {tabs.map(t => (
+                            <div
+                                key={t.key}
+                                className={`tab ${activeTab === t.key ? 'active' : ''}`}
+                                onClick={() => setActiveTab(t.key)}
+                            >{t.label}</div>
+                        ))}
+                    </div>
+                    
+                    {activeTab === 'model' && (
+                        <div>
+                            <div className="card">
+                                <div className="card-title">LLM模型配置</div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">模型提供商</label>
+                                        <select className="form-input">
+                                            <option>智谱AI</option>
+                                            <option>通义千问</option>
+                                            <option>本地模型</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">模型名称</label>
+                                        <input className="form-input" defaultValue="GLM-4-Flash" />
+                                    </div>
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">API Key</label>
+                                        <input className="form-input" type="password" defaultValue="********" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Temperature</label>
+                                        <input className="form-input" type="number" defaultValue="0.7" step="0.1" min="0" max="2" />
+                                    </div>
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Max Tokens</label>
+                                        <input className="form-input" type="number" defaultValue="2048" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Top P</label>
+                                        <input className="form-input" type="number" defaultValue="0.9" step="0.1" min="0" max="1" />
+                                    </div>
+                                </div>
+                                <div className="form-actions">
+                                    <button className="btn">重置</button>
+                                    <button className="btn btn-primary-filled">保存配置</button>
+                                </div>
+                            </div>
+                            
+                            <div className="card">
+                                <div className="card-title">Embedding模型配置</div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">模型名称</label>
+                                        <input className="form-input" defaultValue="bge-small-zh" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">向量维度</label>
+                                        <input className="form-input" type="number" defaultValue="512" />
+                                    </div>
+                                </div>
+                                <div className="form-actions">
+                                    <button className="btn">重置</button>
+                                    <button className="btn btn-primary-filled">保存配置</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {activeTab === 'retrieval' && (
+                        <div>
+                            <div className="card">
+                                <div className="card-title">向量检索配置</div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Top K</label>
+                                        <input className="form-input" type="number" defaultValue="5" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">相似度阈值</label>
+                                        <input className="form-input" type="number" defaultValue="0.7" step="0.05" min="0" max="1" />
+                                    </div>
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">检索模式</label>
+                                        <select className="form-input">
+                                            <option>向量检索</option>
+                                            <option>混合检索（向量+关键词）</option>
+                                            <option>关键词检索</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Chunk Size</label>
+                                        <input className="form-input" type="number" defaultValue="512" />
+                                    </div>
+                                </div>
+                                <div className="form-actions">
+                                    <button className="btn">重置</button>
+                                    <button className="btn btn-primary-filled">保存配置</button>
+                                </div>
+                            </div>
+                            
+                            <div className="card">
+                                <div className="card-title">Reranker配置</div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Reranker模型</label>
+                                        <input className="form-input" defaultValue="bge-reranker-base" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Reranker Top N</label>
+                                        <input className="form-input" type="number" defaultValue="3" />
+                                    </div>
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">启用Reranker</label>
+                                        <select className="form-input">
+                                            <option>启用</option>
+                                            <option>禁用</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="form-actions">
+                                    <button className="btn">重置</button>
+                                    <button className="btn btn-primary-filled">保存配置</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {activeTab === 'agent' && (
+                        <div>
+                            <div className="card">
+                                <div className="card-title">LangGraph Agent配置</div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">路由策略</label>
+                                        <select className="form-input">
+                                            <option>LLM智能路由</option>
+                                            <option>关键词匹配</option>
+                                            <option>规则路由</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">最大推理轮次</label>
+                                        <input className="form-input" type="number" defaultValue="5" />
+                                    </div>
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">安全审核</label>
+                                        <select className="form-input">
+                                            <option>启用</option>
+                                            <option>禁用</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">敏感词过滤</label>
+                                        <select className="form-input">
+                                            <option>启用</option>
+                                            <option>禁用</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">对话脱敏</label>
+                                        <select className="form-input">
+                                            <option>启用</option>
+                                            <option>禁用</option>
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">会话超时(分钟)</label>
+                                        <input className="form-input" type="number" defaultValue="30" />
+                                    </div>
+                                </div>
+                                <div className="form-actions">
+                                    <button className="btn">重置</button>
+                                    <button className="btn btn-primary-filled">保存配置</button>
+                                </div>
+                            </div>
+                            
+                            <div className="card">
+                                <div className="card-title">Prompt模板配置</div>
+                                <div className="form-row">
+                                    <div className="form-group" style={{flex: 1}}>
+                                        <label className="form-label">系统提示词</label>
+                                        <textarea className="form-input" rows="4" defaultValue={"你是一个企业知识库问答助手。请基于提供的上下文信息准确回答用户问题。\n如果上下文中没有相关信息，请明确告知用户。"} style={{resize: 'vertical'}} />
+                                    </div>
+                                </div>
+                                <div className="form-actions">
+                                    <button className="btn">重置</button>
+                                    <button className="btn btn-primary-filled">保存配置</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        
+        // 监控日志组件
+        function MonitorPage() {
+            const chartRef = useRef(null);
+            
+            useEffect(() => {
+                if (chartRef.current) {
+                    const chart = echarts.init(chartRef.current);
+                    const option = {
+                        tooltip: { trigger: 'axis' },
+                        legend: { data: ['CPU使用率', '内存使用率', 'QPS'] },
+                        xAxis: { type: 'category', data: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'] },
+                        yAxis: [
+                            { type: 'value', name: '使用率(%)', max: 100 },
+                            { type: 'value', name: 'QPS' }
+                        ],
+                        series: [
+                            { name: 'CPU使用率', type: 'line', smooth: true, data: [30, 25, 45, 65, 58, 42, 35] },
+                            { name: '内存使用率', type: 'line', smooth: true, data: [45, 42, 55, 68, 62, 52, 48] },
+                            { name: 'QPS', type: 'line', smooth: true, yAxisIndex: 1, data: [10, 5, 35, 52, 48, 28, 15] }
+                        ]
+                    };
+                    chart.setOption(option);
+                    return () => chart.dispose();
+                }
+            }, []);
+            
+            return (
+                <div>
+                    <div className="page-header">
+                        <div className="page-title">系统监控</div>
+                        <div className="page-desc">查看系统运行状态和日志</div>
+                    </div>
+                    
+                    <div className="stat-grid" style={{marginBottom: 24}}>
+                        <div className="stat-card">
+                            <div className="stat-label">CPU使用率</div>
+                            <div className="stat-value">45%</div>
+                            <div className="progress-bar" style={{marginTop: 8}}>
+                                <div className="progress-fill" style={{width: '45%'}}></div>
+                            </div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-label">内存使用率</div>
+                            <div className="stat-value">62%</div>
+                            <div className="progress-bar" style={{marginTop: 8}}>
+                                <div className="progress-fill" style={{width: '62%', background: '#faad14'}}></div>
+                            </div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-label">磁盘使用率</div>
+                            <div className="stat-value">38%</div>
+                            <div className="progress-bar" style={{marginTop: 8}}>
+                                <div className="progress-fill" style={{width: '38%', background: '#52c41a'}}></div>
+                            </div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-label">当前QPS</div>
+                            <div className="stat-value">48</div>
+                        </div>
+                    </div>
+                    
+                    <div className="card">
+                        <div className="card-title">系统指标</div>
+                        <div ref={chartRef} className="chart-container"></div>
+                    </div>
+                    
+                    <div className="card">
+                        <div className="card-title">系统日志</div>
+                        <div className="toolbar">
+                            <div className="toolbar-left">
+                                <select className="form-input" style={{width: 120}}>
+                                    <option>全部级别</option>
+                                    <option>Info</option>
+                                    <option>Warning</option>
+                                    <option>Error</option>
+                                </select>
+                                <input className="search-box" placeholder="搜索日志..." style={{width: 300}} />
+                            </div>
+                            <button className="btn">刷新</button>
+                        </div>
+                        {mockData.logs.map((log, idx) => (
+                            <div key={idx} className="log-entry">
+                                <span className="log-time">{log.time}</span>
+                                <span className={`log-level ${log.level}`}>[{log.level.toUpperCase()}]</span>
+                                <span>{log.message}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+        
+        // 主应用组件
+        function App() {
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [currentPage, setCurrentPage] = useState('dashboard');
+            
+            if (!isLoggedIn) {
+                return <LoginPage onLogin={() => setIsLoggedIn(true)} />;
+            }
+            
+            const menuItems = [
+                { key: 'dashboard', label: '仪表盘', icon: '📊' },
+                { key: 'knowledge', label: '知识库管理', icon: '📚' },
+                { key: 'chat', label: 'RAG问答', icon: '💬' },
+                { key: 'prompt', label: 'Prompt管理', icon: '📝' },
+                { key: 'feedback', label: '用户反馈', icon: '👍' },
+                { key: 'rbac', label: '权限管理', icon: '🔐' },
+                { key: 'config', label: '系统配置', icon: '⚙️' },
+                { key: 'monitor', label: '系统监控', icon: '📈' },
+            ];
+            
+            const pageNames = {
+                dashboard: '仪表盘',
+                knowledge: '知识库管理',
+                chat: 'RAG问答',
+                prompt: 'Prompt管理',
+                feedback: '用户反馈',
+                rbac: '权限管理',
+                config: '系统配置',
+                monitor: '系统监控',
+            };
+            
+            const renderPage = () => {
+                switch (currentPage) {
+                    case 'dashboard': return <DashboardPage />;
+                    case 'knowledge': return <KnowledgeBasePage />;
+                    case 'chat': return <ChatPage />;
+                    case 'prompt': return <PromptPage />;
+                    case 'feedback': return <FeedbackPage />;
+                    case 'rbac': return <RBACPage />;
+                    case 'config': return <ConfigPage />;
+                    case 'monitor': return <MonitorPage />;
+                    default: return <DashboardPage />;
+                }
+            };
+            
+            return (
+                <div className="layout">
+                    <div className="sider">
+                        <div className="sider-logo">AI RAG系统</div>
+                        {menuItems.map(item => (
+                            <div 
+                                key={item.key}
+                                className={`menu-item ${currentPage === item.key ? 'active' : ''}`}
+                                onClick={() => setCurrentPage(item.key)}
+                            >
+                                <span className="menu-icon">{item.icon}</span>
+                                <span>{item.label}</span>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <div className="main-content">
+                        <div className="header">
+                            <div className="breadcrumb">首页 / {pageNames[currentPage]}</div>
+                            <div className="user-info">
+                                <span>管理员</span>
+                                <div className="avatar">A</div>
+                            </div>
+                        </div>
+                        
+                        <div className="content">
+                            {renderPage()}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>

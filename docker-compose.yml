@@ -1,0 +1,133 @@
+version: '3.8'
+
+services:
+  # PostgreSQL + pgvector 向量数据库
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    container_name: rag-postgres
+    environment:
+      POSTGRES_USER: rag_user
+      POSTGRES_PASSWORD: rag_password
+      POSTGRES_DB: rag_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag_user -d rag_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis 缓存 + Celery消息队列
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
+  # MinIO 文件存储
+  minio:
+    image: minio/minio:latest
+    container_name: rag-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # OpenObserve - 日志/指标/链路一体化监控（MVP轻量级方案）
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    container_name: rag-openobserve
+    environment:
+      ZO_ROOT_USER_EMAIL: admin@rag.local
+      ZO_ROOT_USER_PASSWORD: admin123456
+      ZO_DATA_DIR: /data
+      # 启用所有功能：日志+指标+链路
+      ZO_LOGS_ENABLED: "true"
+      ZO_METRICS_ENABLED: "true"
+      ZO_TRACES_ENABLED: "true"
+    ports:
+      - "5080:5080"
+    volumes:
+      - openobserve_data:/data
+    restart: unless-stopped
+
+  # FastAPI 后端服务
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rag-backend
+    environment:
+      # 数据库配置
+      DATABASE_URL: postgresql+asyncpg://rag_user:rag_password@postgres:5432/rag_db
+      # Redis配置
+      REDIS_URL: redis://redis:6379/0
+      # MinIO配置
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: rag-documents
+      # 智谱AI配置（需填入实际API Key）
+      ZHIPU_API_KEY: ${ZHIPU_API_KEY:-your-api-key-here}
+      # OpenObserve日志推送配置
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://openobserve:5080/api/default
+      OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Basic YWRtaW5AcmFnLmxvY2FsOmFkbWluMTIzNDU2"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    # 开发模式热重载
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Celery Worker 异步任务处理器
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rag-celery
+    environment:
+      DATABASE_URL: postgresql+asyncpg://rag_user:rag_password@postgres:5432/rag_db
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: rag-documents
+      ZHIPU_API_KEY: ${ZHIPU_API_KEY:-your-api-key-here}
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    command: celery -A tasks worker --loglevel=info --concurrency=2
+    volumes:
+      - ./backend:/app
+      - model_cache:/root/.cache
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  openobserve_data:
+  model_cache:
